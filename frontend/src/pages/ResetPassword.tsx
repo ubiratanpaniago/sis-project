@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Mail, ArrowLeft, CheckCircle, Loader2 } from "lucide-react";
@@ -42,6 +43,7 @@ const ResetPassword = () => {
       const data = response.data;
 
       setEmailSent(true);
+      track("password_reset_requested");
       toast({
         title: "E-mail enviado!",
         description: data.message || "Verifique sua caixa de entrada para redefinir sua senha.",

@@ -1,8 +1,15 @@
 import axios from "axios";
 
 // Configuração base da API
+// URL da API configurável por variável de ambiente (VITE_API_URL).
+// Sem a variável, usa o ambiente local de desenvolvimento.
+export const API_BASE_URL: string =
+  import.meta.env.VITE_API_URL ?? "http://localhost:3333/api";
+// Origem do servidor (sem /api): usada para abrir os documentos enviados.
+export const FILES_BASE_URL: string = API_BASE_URL.replace(/\/api\/?$/, "");
+
 export const api = axios.create({
-  baseURL: "http://localhost:3333/api",
+  baseURL: API_BASE_URL,
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",

@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { useState, useEffect } from "react";
 // import { DataBot } from "@/components/ui/DataBot";
 import { 
@@ -206,6 +207,7 @@ const Students = () => {
     if (motivo !== null) { // null = cancelado, string vazia = confirmado sem motivo
       try {
         await transferStudentToWaitingList(student.id, motivo || undefined);
+        track("student_transferred_to_waitlist");
         toast({
           title: "Aluno Transferido",
           description: `${student.name} foi transferido para a lista de espera`,

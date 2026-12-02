@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { StudentsAPI, CoursesAPI, ClassesAPI, InstructorsAPI } from '@/lib/api';
+import { track } from '@/lib/analytics';
 
 // Types
 export interface Student {
@@ -874,6 +875,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       console.log('➕ Dados para backend:', backendData);
       
       const response = await StudentsAPI.create(backendData);
+      track("student_created");
       console.log('➕ Resposta do backend:', response);
       
       const backendStudent = response.data.data; // Backend returns { success, data, message }
@@ -971,6 +973,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       }
       
       const response = await StudentsAPI.update(id, backendData);
+      track("student_updated");
       console.log('✅ Resposta do backend:', response.data);
       
       // Recarregar a lista de alunos do backend para garantir sincronização
@@ -994,6 +997,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     try {
       setError(null);
       await StudentsAPI.delete(id);
+      track("student_deleted");
       
       setStudents(prev => prev.filter(s => s.id !== id));
       
@@ -1132,6 +1136,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       console.log('➕ Dados para backend:', backendData);
       
       const response = await CoursesAPI.create(backendData);
+      track("course_created");
       console.log('➕ Resposta do backend:', response);
       console.log('➕ response.data:', response.data);
       
@@ -1211,6 +1216,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       console.log('🔧 Dados backend:', backendData);
       
       const response = await CoursesAPI.update(id, backendData);
+      track("course_updated");
       console.log('🔧 Resposta do update:', response);
       
       // Ao invés de atualizar manualmente, recarregar do backend para garantir consistência
@@ -1232,6 +1238,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     try {
       setError(null);
       await CoursesAPI.delete(id);
+      track("course_deleted");
       
       setCourses(prev => prev.filter(c => c.id !== id));
       
@@ -1386,6 +1393,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       console.log('📤 Enviando dados para backend:', backendData);
       
       const response = await ClassesAPI.create(backendData);
+      track("class_created");
       const newClass = response.data;
       
       // Associate instructor if provided
@@ -1462,6 +1470,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       if (Object.keys(backendData).length > 0) {
         console.log('🔄 Atualizando campos da turma:', backendData);
         await ClassesAPI.update(id, backendData);
+        track("class_updated");
       }
 
       // Handle status separately via dedicated endpoint
@@ -1534,6 +1543,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     try {
       setError(null);
       await ClassesAPI.delete(id);
+      track("class_deleted");
       
       setClasses(prev => prev.filter(c => c.id !== id));
       
@@ -1577,6 +1587,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       };
       
       await InstructorsAPI.create(backendData);
+      track("instructor_created");
       
       // Recarregar instrutores
       const response = await InstructorsAPI.list();
@@ -1632,6 +1643,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
       console.log('📤 Dados enviados:', backendData);
       
       const updateResponse = await InstructorsAPI.update(id, backendData);
+      track("instructor_updated");
       console.log('✅ Resposta da API:', updateResponse.data);
       
       // Recarregar instrutores
@@ -1674,6 +1686,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
     try {
       setError(null);
       await InstructorsAPI.delete(id);
+      track("instructor_deleted");
       
       setInstructors(prev => prev.filter(i => i.id !== id));
     } catch (err: any) {

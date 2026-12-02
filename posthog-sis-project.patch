@@ -1,0 +1,572 @@
+diff --git a/frontend/.env.example b/frontend/.env.example
+new file mode 100644
+index 0000000..e422f5a
+--- /dev/null
++++ b/frontend/.env.example
+@@ -0,0 +1,7 @@
++# Copie para .env.local (esse arquivo não vai para o Git) e preencha.
++# URL da API do back-end (padrão: http://localhost:3333/api)
++VITE_API_URL=http://localhost:3333/api
++
++# PostHog: deixe em branco para desligar o analytics
++VITE_POSTHOG_KEY=
++VITE_POSTHOG_HOST=
+diff --git a/frontend/src/components/ExportButtons.tsx b/frontend/src/components/ExportButtons.tsx
+index ec614c0..66c7d95 100644
+--- a/frontend/src/components/ExportButtons.tsx
++++ b/frontend/src/components/ExportButtons.tsx
+@@ -1,3 +1,4 @@
++import { track } from "@/lib/analytics";
+ import { useState } from "react";
+ import { Button } from "@/components/ui/button";
+ import { FileText, FileSpreadsheet, Download } from "lucide-react";
+@@ -42,6 +43,7 @@ export const ExportButtons = ({
+     try {
+       const blob = await onExportPDF();
+       downloadFile(blob, `${filename}.pdf`);
++      track("report_exported", { format: "pdf", report: filename });
+       toast({
+         title: "PDF gerado com sucesso!",
+         description: "O download começará em instantes.",
+@@ -63,6 +65,7 @@ export const ExportButtons = ({
+     try {
+       const blob = await onExportExcel();
+       downloadFile(blob, `${filename}.xlsx`);
++      track("report_exported", { format: "excel", report: filename });
+       toast({
+         title: "Excel gerado com sucesso!",
+         description: "O download começará em instantes.",
+diff --git a/frontend/src/components/layout/Header.tsx b/frontend/src/components/layout/Header.tsx
+index b394521..a62e920 100644
+--- a/frontend/src/components/layout/Header.tsx
++++ b/frontend/src/components/layout/Header.tsx
+@@ -1,3 +1,4 @@
++import { track, resetAnalytics } from "@/lib/analytics";
+ import { useState } from "react";
+ import { Bell, User, X, LogOut, Menu, Check } from "lucide-react";
+ import { Button } from "@/components/ui/button";
+@@ -68,6 +69,9 @@ const Header = ({ onToggleSidebar }: HeaderProps) => {
+   };
+ 
+   const handleLogout = () => {
++    track("logout");
++    resetAnalytics();
++
+     // Limpar dados de autenticação
+     localStorage.removeItem("@sukatech:token");
+     localStorage.removeItem("@sukatech:user");
+diff --git a/frontend/src/components/layout/Sidebar.tsx b/frontend/src/components/layout/Sidebar.tsx
+index 80521d8..af60488 100644
+--- a/frontend/src/components/layout/Sidebar.tsx
++++ b/frontend/src/components/layout/Sidebar.tsx
+@@ -1,3 +1,4 @@
++import { track, resetAnalytics } from "@/lib/analytics";
+ import { 
+   Home, 
+   Users, 
+@@ -35,6 +36,9 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
+   const location = useLocation();
+ 
+   const handleLogout = () => {
++    track("logout");
++    resetAnalytics();
++
+     // Limpar dados de autenticação
+     localStorage.removeItem("@sukatech:token");
+     localStorage.removeItem("@sukatech:user");
+diff --git a/frontend/src/contexts/AppContext.tsx b/frontend/src/contexts/AppContext.tsx
+index cd44864..18dc233 100644
+--- a/frontend/src/contexts/AppContext.tsx
++++ b/frontend/src/contexts/AppContext.tsx
+@@ -1,5 +1,6 @@
+ import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+ import { StudentsAPI, CoursesAPI, ClassesAPI, InstructorsAPI } from '@/lib/api';
++import { track } from '@/lib/analytics';
+ 
+ // Types
+ export interface Student {
+@@ -874,6 +875,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+       console.log('➕ Dados para backend:', backendData);
+       
+       const response = await StudentsAPI.create(backendData);
++      track("student_created");
+       console.log('➕ Resposta do backend:', response);
+       
+       const backendStudent = response.data.data; // Backend returns { success, data, message }
+@@ -971,6 +973,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+       }
+       
+       const response = await StudentsAPI.update(id, backendData);
++      track("student_updated");
+       console.log('✅ Resposta do backend:', response.data);
+       
+       // Recarregar a lista de alunos do backend para garantir sincronização
+@@ -994,6 +997,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+     try {
+       setError(null);
+       await StudentsAPI.delete(id);
++      track("student_deleted");
+       
+       setStudents(prev => prev.filter(s => s.id !== id));
+       
+@@ -1132,6 +1136,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+       console.log('➕ Dados para backend:', backendData);
+       
+       const response = await CoursesAPI.create(backendData);
++      track("course_created");
+       console.log('➕ Resposta do backend:', response);
+       console.log('➕ response.data:', response.data);
+       
+@@ -1211,6 +1216,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+       console.log('🔧 Dados backend:', backendData);
+       
+       const response = await CoursesAPI.update(id, backendData);
++      track("course_updated");
+       console.log('🔧 Resposta do update:', response);
+       
+       // Ao invés de atualizar manualmente, recarregar do backend para garantir consistência
+@@ -1232,6 +1238,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+     try {
+       setError(null);
+       await CoursesAPI.delete(id);
++      track("course_deleted");
+       
+       setCourses(prev => prev.filter(c => c.id !== id));
+       
+@@ -1386,6 +1393,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+       console.log('📤 Enviando dados para backend:', backendData);
+       
+       const response = await ClassesAPI.create(backendData);
++      track("class_created");
+       const newClass = response.data;
+       
+       // Associate instructor if provided
+@@ -1462,6 +1470,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+       if (Object.keys(backendData).length > 0) {
+         console.log('🔄 Atualizando campos da turma:', backendData);
+         await ClassesAPI.update(id, backendData);
++        track("class_updated");
+       }
+ 
+       // Handle status separately via dedicated endpoint
+@@ -1534,6 +1543,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+     try {
+       setError(null);
+       await ClassesAPI.delete(id);
++      track("class_deleted");
+       
+       setClasses(prev => prev.filter(c => c.id !== id));
+       
+@@ -1577,6 +1587,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+       };
+       
+       await InstructorsAPI.create(backendData);
++      track("instructor_created");
+       
+       // Recarregar instrutores
+       const response = await InstructorsAPI.list();
+@@ -1632,6 +1643,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+       console.log('📤 Dados enviados:', backendData);
+       
+       const updateResponse = await InstructorsAPI.update(id, backendData);
++      track("instructor_updated");
+       console.log('✅ Resposta da API:', updateResponse.data);
+       
+       // Recarregar instrutores
+@@ -1674,6 +1686,7 @@ export const AppProvider = ({ children }: { children: ReactNode }) => {
+     try {
+       setError(null);
+       await InstructorsAPI.delete(id);
++      track("instructor_deleted");
+       
+       setInstructors(prev => prev.filter(i => i.id !== id));
+     } catch (err: any) {
+diff --git a/frontend/src/lib/analytics.ts b/frontend/src/lib/analytics.ts
+new file mode 100644
+index 0000000..1dde212
+--- /dev/null
++++ b/frontend/src/lib/analytics.ts
+@@ -0,0 +1,51 @@
++import posthog from "posthog-js";
++
++// Configuração por variáveis de ambiente (arquivo frontend/.env.local).
++// Sem as duas variáveis, o analytics fica desligado e nada é enviado.
++const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
++const POSTHOG_HOST = import.meta.env.VITE_POSTHOG_HOST as string | undefined;
++
++let enabled = false;
++
++// Identifica o usuário logado a partir do que o Login salvou no localStorage.
++// Usa só o id e o perfil (role): nada de nome, e-mail ou CPF.
++function identifyFromStorage() {
++  try {
++    const raw = localStorage.getItem("@sukatech:user");
++    if (!raw) return;
++    const user = JSON.parse(raw);
++    if (user?.id === undefined || user?.id === null) return;
++    posthog.identify(String(user.id), { role: user.role });
++  } catch {
++    // localStorage indisponível ou JSON inválido: segue como anônimo
++  }
++}
++
++export function initAnalytics() {
++  if (enabled || !POSTHOG_KEY || !POSTHOG_HOST) return;
++
++  posthog.init(POSTHOG_KEY, {
++    api_host: POSTHOG_HOST,
++    // Só cria perfil de pessoa para quem foi identificado (usuários logados)
++    person_profiles: "identified_only",
++    // O app é uma SPA: registra um pageview a cada troca de rota
++    capture_pageview: "history_change",
++    // Campos de formulário ficam mascarados nas gravações de sessão
++    session_recording: { maskAllInputs: true },
++  });
++
++  enabled = true;
++  identifyFromStorage();
++}
++
++// Registra um evento de negócio. Não faz nada se o analytics estiver desligado.
++export function track(event: string, properties?: Record<string, unknown>) {
++  if (!enabled) return;
++  posthog.capture(event, properties);
++}
++
++// Chamar no logout: desassocia os próximos eventos do usuário.
++export function resetAnalytics() {
++  if (!enabled) return;
++  posthog.reset();
++}
+diff --git a/frontend/src/lib/api.ts b/frontend/src/lib/api.ts
+index 50a3236..e943afc 100644
+--- a/frontend/src/lib/api.ts
++++ b/frontend/src/lib/api.ts
+@@ -1,8 +1,15 @@
+ import axios from "axios";
+ 
+ // Configuração base da API
++// URL da API configurável por variável de ambiente (VITE_API_URL).
++// Sem a variável, usa o ambiente local de desenvolvimento.
++export const API_BASE_URL: string =
++  import.meta.env.VITE_API_URL ?? "http://localhost:3333/api";
++// Origem do servidor (sem /api): usada para abrir os documentos enviados.
++export const FILES_BASE_URL: string = API_BASE_URL.replace(/\/api\/?$/, "");
++
+ export const api = axios.create({
+-  baseURL: "http://localhost:3333/api",
++  baseURL: API_BASE_URL,
+   timeout: 10000,
+   headers: {
+     "Content-Type": "application/json",
+diff --git a/frontend/src/main.tsx b/frontend/src/main.tsx
+index 719464e..39af5f8 100644
+--- a/frontend/src/main.tsx
++++ b/frontend/src/main.tsx
+@@ -1,5 +1,8 @@
+ import { createRoot } from 'react-dom/client'
+ import App from './App.tsx'
+ import './index.css'
++import { initAnalytics } from './lib/analytics'
++
++initAnalytics();
+ 
+ createRoot(document.getElementById("root")!).render(<App />);
+diff --git a/frontend/src/pages/Inscricao.tsx b/frontend/src/pages/Inscricao.tsx
+index 8f79f8a..9910635 100644
+--- a/frontend/src/pages/Inscricao.tsx
++++ b/frontend/src/pages/Inscricao.tsx
+@@ -1,3 +1,4 @@
++import { track } from "@/lib/analytics";
+ import { useState, useEffect } from "react";
+ import { useNavigate } from "react-router-dom";
+ import { Loader2, CheckCircle2, AlertCircle, MapPin, User, Mail, Phone, Calendar, GraduationCap, Clock, ArrowLeft, Home, FileText, Upload, X, File } from "lucide-react";
+@@ -428,6 +429,7 @@ const Inscricao = () => {
+       }
+       
+       setCurrentStep(Math.min(nextStep, totalSteps));
++      track("inscricao_step_completed", { step: currentStep, next_step: Math.min(nextStep, totalSteps) });
+       window.scrollTo({ top: 0, behavior: 'smooth' });
+     } else {
+       toast({
+@@ -575,6 +577,7 @@ const Inscricao = () => {
+       console.log('📎 Arquivos anexados:', Object.keys(files));
+       
+       await CandidatesAPI.createPublic(payload, files);
++      track("inscricao_submitted", { menor_idade: Boolean(formData.menor_idade), segunda_opcao: Boolean(formData.curso_id2) });
+ 
+       setIsSuccess(true);
+       toast({
+@@ -635,6 +638,7 @@ const Inscricao = () => {
+       }, 3000);
+     } catch (error: any) {
+       console.error("Erro ao enviar inscrição:", error);
++      track("inscricao_failed", { status: error.response?.status ?? "network" });
+       console.log("Detalhes do erro:", error.response?.data);
+ 
+       // Usar a mensagem exata do backend
+diff --git a/frontend/src/pages/Login.tsx b/frontend/src/pages/Login.tsx
+index f2a7551..6e0198f 100644
+--- a/frontend/src/pages/Login.tsx
++++ b/frontend/src/pages/Login.tsx
+@@ -1,3 +1,4 @@
++import { track } from "@/lib/analytics";
+ import { useState } from "react";
+ import { useNavigate } from "react-router-dom";
+ import { Eye, EyeOff, Lock, User, Loader2 } from "lucide-react";
+@@ -61,10 +62,13 @@ const Login = () => {
+         description: "Login realizado com sucesso",
+       });
+       
++      track("login_succeeded");
++
+       // Recarregar a página para que o AppContext carregue os dados com o novo token
+       window.location.href = "/dashboard";
+     } catch (error: any) {
+       console.error('Erro ao fazer login:', error);
++      track("login_failed", { status: error.response?.status ?? "network" });
+       
+       const errorMessage = error.response?.data?.error || 
+                           error.response?.data?.message || 
+diff --git a/frontend/src/pages/NewPassword.tsx b/frontend/src/pages/NewPassword.tsx
+index 4d59d69..e02f6e0 100644
+--- a/frontend/src/pages/NewPassword.tsx
++++ b/frontend/src/pages/NewPassword.tsx
+@@ -1,3 +1,4 @@
++import { track } from "@/lib/analytics";
+ import { useState, useEffect } from "react";
+ import { useNavigate, useSearchParams } from "react-router-dom";
+ import { Lock, ArrowLeft, CheckCircle, Loader2, Eye, EyeOff } from "lucide-react";
+@@ -108,6 +109,7 @@ const NewPassword = () => {
+ 
+       if (response.data) {
+         setSuccess(true);
++        track("password_reset_completed");
+         toast({
+           title: "Senha redefinida!",
+           description: "Sua senha foi alterada com sucesso. Redirecionando para o login...",
+diff --git a/frontend/src/pages/NotFound.tsx b/frontend/src/pages/NotFound.tsx
+index cda36da..72e4a8f 100644
+--- a/frontend/src/pages/NotFound.tsx
++++ b/frontend/src/pages/NotFound.tsx
+@@ -1,3 +1,4 @@
++import { track } from "@/lib/analytics";
+ import { useLocation } from "react-router-dom";
+ import { useEffect } from "react";
+ 
+@@ -9,6 +10,7 @@ const NotFound = () => {
+       "404 Error: User attempted to access non-existent route:",
+       location.pathname
+     );
++    track("page_not_found", { path: location.pathname });
+   }, [location.pathname]);
+ 
+   return (
+diff --git a/frontend/src/pages/ProcessoSeletivo.tsx b/frontend/src/pages/ProcessoSeletivo.tsx
+index 72c0a84..a94fe36 100644
+--- a/frontend/src/pages/ProcessoSeletivo.tsx
++++ b/frontend/src/pages/ProcessoSeletivo.tsx
+@@ -23,7 +23,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
+ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+ import { Switch } from "@/components/ui/switch";
+ import { Textarea } from "@/components/ui/textarea";
+-import { CandidatesAPI, CoursesAPI, ClassesAPI, StudentsAPI } from "@/lib/api";
++import { CandidatesAPI, CoursesAPI, ClassesAPI, StudentsAPI, FILES_BASE_URL } from "@/lib/api";
++import { track } from "@/lib/analytics";
+ import { useToast } from "@/hooks/use-toast";
+ import { useNavigate } from "react-router-dom";
+ import { useFormConfig } from "@/contexts/FormConfigContext";
+@@ -326,6 +327,7 @@ const ProcessoSeletivo = () => {
+ 
+   // Ver detalhes do candidato
+   const handleViewDetails = async (candidate: Candidate) => {
++    track("candidate_viewed");
+     setSelectedCandidate(candidate);
+     setEditedCandidate(candidate);
+     setIsEditing(false);
+@@ -445,6 +447,7 @@ const ProcessoSeletivo = () => {
+     setIsSaving(true);
+     try {
+       await CandidatesAPI.update(editedCandidate.id, editedCandidate);
++      track("candidate_updated");
+ 
+       toast({
+         title: "Sucesso",
+@@ -475,6 +478,7 @@ const ProcessoSeletivo = () => {
+   const handleQuickStatusChange = async (candidateId: number, newStatus: string) => {
+     try {
+       await CandidatesAPI.update(candidateId, { status: newStatus });
++      track("candidate_status_changed", { status: newStatus });
+ 
+       toast({
+         title: "Status atualizado",
+@@ -505,6 +509,7 @@ const ProcessoSeletivo = () => {
+   const handleApproveWithCourse = async (candidateId: number, opcaoCurso: 1 | 2) => {
+     try {
+       await CandidatesAPI.approve(candidateId, opcaoCurso);
++      track("candidate_approved", { course_option: opcaoCurso });
+ 
+       toast({
+         title: "Candidato aprovado!",
+@@ -1486,7 +1491,7 @@ const ProcessoSeletivo = () => {
+                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                         {selectedCandidate.rg_frente_url && (
+                           <a
+-                            href={`http://localhost:3333${selectedCandidate.rg_frente_url}`}
++                            href={`${FILES_BASE_URL}${selectedCandidate.rg_frente_url}`}
+                             target="_blank"
+                             rel="noopener noreferrer"
+                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
+@@ -1497,7 +1502,7 @@ const ProcessoSeletivo = () => {
+                         )}
+                         {selectedCandidate.rg_verso_url && (
+                           <a
+-                            href={`http://localhost:3333${selectedCandidate.rg_verso_url}`}
++                            href={`${FILES_BASE_URL}${selectedCandidate.rg_verso_url}`}
+                             target="_blank"
+                             rel="noopener noreferrer"
+                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
+@@ -1508,7 +1513,7 @@ const ProcessoSeletivo = () => {
+                         )}
+                         {selectedCandidate.cpf_aluno_url && (
+                           <a
+-                            href={`http://localhost:3333${selectedCandidate.cpf_aluno_url}`}
++                            href={`${FILES_BASE_URL}${selectedCandidate.cpf_aluno_url}`}
+                             target="_blank"
+                             rel="noopener noreferrer"
+                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
+@@ -1519,7 +1524,7 @@ const ProcessoSeletivo = () => {
+                         )}
+                         {selectedCandidate.comprovante_endereco_url && (
+                           <a
+-                            href={`http://localhost:3333${selectedCandidate.comprovante_endereco_url}`}
++                            href={`${FILES_BASE_URL}${selectedCandidate.comprovante_endereco_url}`}
+                             target="_blank"
+                             rel="noopener noreferrer"
+                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
+@@ -1530,7 +1535,7 @@ const ProcessoSeletivo = () => {
+                         )}
+                         {selectedCandidate.foto_3x4_url && (
+                           <a
+-                            href={`http://localhost:3333${selectedCandidate.foto_3x4_url}`}
++                            href={`${FILES_BASE_URL}${selectedCandidate.foto_3x4_url}`}
+                             target="_blank"
+                             rel="noopener noreferrer"
+                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
+@@ -1541,7 +1546,7 @@ const ProcessoSeletivo = () => {
+                         )}
+                         {selectedCandidate.comprovante_escolaridade_url && (
+                           <a
+-                            href={`http://localhost:3333${selectedCandidate.comprovante_escolaridade_url}`}
++                            href={`${FILES_BASE_URL}${selectedCandidate.comprovante_escolaridade_url}`}
+                             target="_blank"
+                             rel="noopener noreferrer"
+                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
+@@ -1552,7 +1557,7 @@ const ProcessoSeletivo = () => {
+                         )}
+                         {selectedCandidate.identidade_responsavel_frente_url && (
+                           <a
+-                            href={`http://localhost:3333${selectedCandidate.identidade_responsavel_frente_url}`}
++                            href={`${FILES_BASE_URL}${selectedCandidate.identidade_responsavel_frente_url}`}
+                             target="_blank"
+                             rel="noopener noreferrer"
+                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
+@@ -1563,7 +1568,7 @@ const ProcessoSeletivo = () => {
+                         )}
+                         {selectedCandidate.identidade_responsavel_verso_url && (
+                           <a
+-                            href={`http://localhost:3333${selectedCandidate.identidade_responsavel_verso_url}`}
++                            href={`${FILES_BASE_URL}${selectedCandidate.identidade_responsavel_verso_url}`}
+                             target="_blank"
+                             rel="noopener noreferrer"
+                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
+@@ -1574,7 +1579,7 @@ const ProcessoSeletivo = () => {
+                         )}
+                         {selectedCandidate.cpf_responsavel_url && (
+                           <a
+-                            href={`http://localhost:3333${selectedCandidate.cpf_responsavel_url}`}
++                            href={`${FILES_BASE_URL}${selectedCandidate.cpf_responsavel_url}`}
+                             target="_blank"
+                             rel="noopener noreferrer"
+                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
+diff --git a/frontend/src/pages/Register.tsx b/frontend/src/pages/Register.tsx
+index f6d32f4..8a06eec 100644
+--- a/frontend/src/pages/Register.tsx
++++ b/frontend/src/pages/Register.tsx
+@@ -1,3 +1,4 @@
++import { track } from "@/lib/analytics";
+ import { useState } from "react";
+ import { useNavigate } from "react-router-dom";
+ import { Eye, EyeOff, Lock, User, Mail, Phone, Loader2, CheckCircle, XCircle } from "lucide-react";
+@@ -116,9 +117,11 @@ const Register = () => {
+         description: "Conta criada com sucesso. Redirecionando para login...",
+       });
+       
++      track("register_succeeded", { role: formData.role });
+       setTimeout(() => navigate("/login"), 1500);
+     } catch (error: any) {
+       console.error('Erro ao registrar:', error);
++      track("register_failed", { status: error.response?.status ?? "network" });
+       
+       const errorMessage = error.response?.data?.error || 
+                           error.response?.data?.message || 
+diff --git a/frontend/src/pages/Reports.tsx b/frontend/src/pages/Reports.tsx
+index 0128213..f50642e 100644
+--- a/frontend/src/pages/Reports.tsx
++++ b/frontend/src/pages/Reports.tsx
+@@ -1,3 +1,4 @@
++import { track } from "@/lib/analytics";
+ import { useState, useEffect } from "react";
+ import * as XLSX from "xlsx";
+ import jsPDF from "jspdf";
+@@ -254,6 +255,8 @@ const Reports = () => {
+       return;
+     }
+ 
++    track("report_generated", { mode: "custom", format, report_count: selectedReports.length });
++
+     // Gerar dados do relatório baseado nas seleções
+   let reportData: Row[] = [];
+   // Ajustar extensão correta por formato
+@@ -314,6 +317,7 @@ const Reports = () => {
+   };
+ 
+   const handleQuickReport = (reportType: string, format: string) => {
++    track("report_generated", { mode: "quick", report: reportType, format });
+     let reportData: Row[] = [];
+     const ext = format === 'excel' ? 'xlsx' : format === 'pdf' ? 'pdf' : 'csv';
+     const filename = `relatorio-${reportType}-${new Date().toISOString().split('T')[0]}.${ext}`;
+diff --git a/frontend/src/pages/ResetPassword.tsx b/frontend/src/pages/ResetPassword.tsx
+index 82df587..0fcd84e 100644
+--- a/frontend/src/pages/ResetPassword.tsx
++++ b/frontend/src/pages/ResetPassword.tsx
+@@ -1,3 +1,4 @@
++import { track } from "@/lib/analytics";
+ import { useState } from "react";
+ import { useNavigate } from "react-router-dom";
+ import { Mail, ArrowLeft, CheckCircle, Loader2 } from "lucide-react";
+@@ -42,6 +43,7 @@ const ResetPassword = () => {
+       const data = response.data;
+ 
+       setEmailSent(true);
++      track("password_reset_requested");
+       toast({
+         title: "E-mail enviado!",
+         description: data.message || "Verifique sua caixa de entrada para redefinir sua senha.",
+diff --git a/frontend/src/pages/Students.tsx b/frontend/src/pages/Students.tsx
+index 6b97fe0..3fa88cb 100644
+--- a/frontend/src/pages/Students.tsx
++++ b/frontend/src/pages/Students.tsx
+@@ -1,3 +1,4 @@
++import { track } from "@/lib/analytics";
+ import { useState, useEffect } from "react";
+ // import { DataBot } from "@/components/ui/DataBot";
+ import { 
+@@ -206,6 +207,7 @@ const Students = () => {
+     if (motivo !== null) { // null = cancelado, string vazia = confirmado sem motivo
+       try {
+         await transferStudentToWaitingList(student.id, motivo || undefined);
++        track("student_transferred_to_waitlist");
+         toast({
+           title: "Aluno Transferido",
+           description: `${student.name} foi transferido para a lista de espera`,

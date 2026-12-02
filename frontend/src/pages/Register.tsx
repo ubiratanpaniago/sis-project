@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, User, Mail, Phone, Loader2, CheckCircle, XCircle } from "lucide-react";
@@ -116,9 +117,11 @@ const Register = () => {
         description: "Conta criada com sucesso. Redirecionando para login...",
       });
       
+      track("register_succeeded", { role: formData.role });
       setTimeout(() => navigate("/login"), 1500);
     } catch (error: any) {
       console.error('Erro ao registrar:', error);
+      track("register_failed", { status: error.response?.status ?? "network" });
       
       const errorMessage = error.response?.data?.error || 
                           error.response?.data?.message || 

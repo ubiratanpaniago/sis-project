@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { FileText, FileSpreadsheet, Download } from "lucide-react";
@@ -42,6 +43,7 @@ export const ExportButtons = ({
     try {
       const blob = await onExportPDF();
       downloadFile(blob, `${filename}.pdf`);
+      track("report_exported", { format: "pdf", report: filename });
       toast({
         title: "PDF gerado com sucesso!",
         description: "O download começará em instantes.",
@@ -63,6 +65,7 @@ export const ExportButtons = ({
     try {
       const blob = await onExportExcel();
       downloadFile(blob, `${filename}.xlsx`);
+      track("report_exported", { format: "excel", report: filename });
       toast({
         title: "Excel gerado com sucesso!",
         description: "O download começará em instantes.",

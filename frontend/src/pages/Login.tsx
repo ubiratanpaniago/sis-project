@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Lock, User, Loader2 } from "lucide-react";
@@ -61,10 +62,13 @@ const Login = () => {
         description: "Login realizado com sucesso",
       });
       
+      track("login_succeeded");
+
       // Recarregar a página para que o AppContext carregue os dados com o novo token
       window.location.href = "/dashboard";
     } catch (error: any) {
       console.error('Erro ao fazer login:', error);
+      track("login_failed", { status: error.response?.status ?? "network" });
       
       const errorMessage = error.response?.data?.error || 
                           error.response?.data?.message || 

@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Lock, ArrowLeft, CheckCircle, Loader2, Eye, EyeOff } from "lucide-react";
@@ -108,6 +109,7 @@ const NewPassword = () => {
 
       if (response.data) {
         setSuccess(true);
+        track("password_reset_completed");
         toast({
           title: "Senha redefinida!",
           description: "Sua senha foi alterada com sucesso. Redirecionando para o login...",

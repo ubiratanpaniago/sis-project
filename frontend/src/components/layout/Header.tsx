@@ -1,3 +1,4 @@
+import { track, resetAnalytics } from "@/lib/analytics";
 import { useState } from "react";
 import { Bell, User, X, LogOut, Menu, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -68,6 +69,9 @@ const Header = ({ onToggleSidebar }: HeaderProps) => {
   };
 
   const handleLogout = () => {
+    track("logout");
+    resetAnalytics();
+
     // Limpar dados de autenticação
     localStorage.removeItem("@sukatech:token");
     localStorage.removeItem("@sukatech:user");

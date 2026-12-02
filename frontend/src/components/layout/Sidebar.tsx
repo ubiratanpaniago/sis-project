@@ -1,3 +1,4 @@
+import { track, resetAnalytics } from "@/lib/analytics";
 import { 
   Home, 
   Users, 
@@ -35,6 +36,9 @@ const Sidebar = ({ isOpen, onClose }: SidebarProps) => {
   const location = useLocation();
 
   const handleLogout = () => {
+    track("logout");
+    resetAnalytics();
+
     // Limpar dados de autenticação
     localStorage.removeItem("@sukatech:token");
     localStorage.removeItem("@sukatech:user");

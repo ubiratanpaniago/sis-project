@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { useState, useEffect } from "react";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
@@ -254,6 +255,8 @@ const Reports = () => {
       return;
     }
 
+    track("report_generated", { mode: "custom", format, report_count: selectedReports.length });
+
     // Gerar dados do relatório baseado nas seleções
   let reportData: Row[] = [];
   // Ajustar extensão correta por formato
@@ -314,6 +317,7 @@ const Reports = () => {
   };
 
   const handleQuickReport = (reportType: string, format: string) => {
+    track("report_generated", { mode: "quick", report: reportType, format });
     let reportData: Row[] = [];
     const ext = format === 'excel' ? 'xlsx' : format === 'pdf' ? 'pdf' : 'csv';
     const filename = `relatorio-${reportType}-${new Date().toISOString().split('T')[0]}.${ext}`;

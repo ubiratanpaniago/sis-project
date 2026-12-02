@@ -1,3 +1,4 @@
+import { track } from "@/lib/analytics";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Loader2, CheckCircle2, AlertCircle, MapPin, User, Mail, Phone, Calendar, GraduationCap, Clock, ArrowLeft, Home, FileText, Upload, X, File } from "lucide-react";
@@ -428,6 +429,7 @@ const Inscricao = () => {
       }
       
       setCurrentStep(Math.min(nextStep, totalSteps));
+      track("inscricao_step_completed", { step: currentStep, next_step: Math.min(nextStep, totalSteps) });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       toast({
@@ -575,6 +577,7 @@ const Inscricao = () => {
       console.log('📎 Arquivos anexados:', Object.keys(files));
       
       await CandidatesAPI.createPublic(payload, files);
+      track("inscricao_submitted", { menor_idade: Boolean(formData.menor_idade), segunda_opcao: Boolean(formData.curso_id2) });
 
       setIsSuccess(true);
       toast({
@@ -635,6 +638,7 @@ const Inscricao = () => {
       }, 3000);
     } catch (error: any) {
       console.error("Erro ao enviar inscrição:", error);
+      track("inscricao_failed", { status: error.response?.status ?? "network" });
       console.log("Detalhes do erro:", error.response?.data);
 
       // Usar a mensagem exata do backend

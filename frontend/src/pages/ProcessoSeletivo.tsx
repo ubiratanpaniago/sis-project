@@ -23,7 +23,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { CandidatesAPI, CoursesAPI, ClassesAPI, StudentsAPI } from "@/lib/api";
+import { CandidatesAPI, CoursesAPI, ClassesAPI, StudentsAPI, FILES_BASE_URL } from "@/lib/api";
+import { track } from "@/lib/analytics";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import { useFormConfig } from "@/contexts/FormConfigContext";
@@ -326,6 +327,7 @@ const ProcessoSeletivo = () => {
 
   // Ver detalhes do candidato
   const handleViewDetails = async (candidate: Candidate) => {
+    track("candidate_viewed");
     setSelectedCandidate(candidate);
     setEditedCandidate(candidate);
     setIsEditing(false);
@@ -445,6 +447,7 @@ const ProcessoSeletivo = () => {
     setIsSaving(true);
     try {
       await CandidatesAPI.update(editedCandidate.id, editedCandidate);
+      track("candidate_updated");
 
       toast({
         title: "Sucesso",
@@ -475,6 +478,7 @@ const ProcessoSeletivo = () => {
   const handleQuickStatusChange = async (candidateId: number, newStatus: string) => {
     try {
       await CandidatesAPI.update(candidateId, { status: newStatus });
+      track("candidate_status_changed", { status: newStatus });
 
       toast({
         title: "Status atualizado",
@@ -505,6 +509,7 @@ const ProcessoSeletivo = () => {
   const handleApproveWithCourse = async (candidateId: number, opcaoCurso: 1 | 2) => {
     try {
       await CandidatesAPI.approve(candidateId, opcaoCurso);
+      track("candidate_approved", { course_option: opcaoCurso });
 
       toast({
         title: "Candidato aprovado!",
@@ -1486,7 +1491,7 @@ const ProcessoSeletivo = () => {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         {selectedCandidate.rg_frente_url && (
                           <a
-                            href={`http://localhost:3333${selectedCandidate.rg_frente_url}`}
+                            href={`${FILES_BASE_URL}${selectedCandidate.rg_frente_url}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
@@ -1497,7 +1502,7 @@ const ProcessoSeletivo = () => {
                         )}
                         {selectedCandidate.rg_verso_url && (
                           <a
-                            href={`http://localhost:3333${selectedCandidate.rg_verso_url}`}
+                            href={`${FILES_BASE_URL}${selectedCandidate.rg_verso_url}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
@@ -1508,7 +1513,7 @@ const ProcessoSeletivo = () => {
                         )}
                         {selectedCandidate.cpf_aluno_url && (
                           <a
-                            href={`http://localhost:3333${selectedCandidate.cpf_aluno_url}`}
+                            href={`${FILES_BASE_URL}${selectedCandidate.cpf_aluno_url}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
@@ -1519,7 +1524,7 @@ const ProcessoSeletivo = () => {
                         )}
                         {selectedCandidate.comprovante_endereco_url && (
                           <a
-                            href={`http://localhost:3333${selectedCandidate.comprovante_endereco_url}`}
+                            href={`${FILES_BASE_URL}${selectedCandidate.comprovante_endereco_url}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
@@ -1530,7 +1535,7 @@ const ProcessoSeletivo = () => {
                         )}
                         {selectedCandidate.foto_3x4_url && (
                           <a
-                            href={`http://localhost:3333${selectedCandidate.foto_3x4_url}`}
+                            href={`${FILES_BASE_URL}${selectedCandidate.foto_3x4_url}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
@@ -1541,7 +1546,7 @@ const ProcessoSeletivo = () => {
                         )}
                         {selectedCandidate.comprovante_escolaridade_url && (
                           <a
-                            href={`http://localhost:3333${selectedCandidate.comprovante_escolaridade_url}`}
+                            href={`${FILES_BASE_URL}${selectedCandidate.comprovante_escolaridade_url}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
@@ -1552,7 +1557,7 @@ const ProcessoSeletivo = () => {
                         )}
                         {selectedCandidate.identidade_responsavel_frente_url && (
                           <a
-                            href={`http://localhost:3333${selectedCandidate.identidade_responsavel_frente_url}`}
+                            href={`${FILES_BASE_URL}${selectedCandidate.identidade_responsavel_frente_url}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
@@ -1563,7 +1568,7 @@ const ProcessoSeletivo = () => {
                         )}
                         {selectedCandidate.identidade_responsavel_verso_url && (
                           <a
-                            href={`http://localhost:3333${selectedCandidate.identidade_responsavel_verso_url}`}
+                            href={`${FILES_BASE_URL}${selectedCandidate.identidade_responsavel_verso_url}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
@@ -1574,7 +1579,7 @@ const ProcessoSeletivo = () => {
                         )}
                         {selectedCandidate.cpf_responsavel_url && (
                           <a
-                            href={`http://localhost:3333${selectedCandidate.cpf_responsavel_url}`}
+                            href={`${FILES_BASE_URL}${selectedCandidate.cpf_responsavel_url}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="flex items-center gap-2 p-3 bg-white rounded-lg border hover:border-purple-300 hover:bg-purple-50 transition-colors"
